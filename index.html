@@ -59,6 +59,12 @@
       color: #cbd5e1;
       margin-top: 2px;
     }
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
     .sync-badge {
       display: inline-flex;
       align-items: center;
@@ -277,6 +283,19 @@
       margin-top: 10px;
     }
 
+    .editable-proposal {
+      width: 100%;
+      min-height: 190px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      margin-top: 10px;
+      font-family: inherit;
+    }
+
     .saved-item {
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -327,22 +346,28 @@
   <div class="header-inner">
     <div>
       <h1>Upwork Launchpad &amp; Proposal Copilot</h1>
-      <p>Client Legitimacy Analyzer, Smart Proposal Builder &amp; Cloud Job Tracker</p>
+      <p>Auto-Saving Workspace, Client Legitimacy Analyzer &amp; Cloud Job Tracker</p>
     </div>
-    <div class="sync-badge" id="syncBadge">
-      <span class="dot offline" id="syncDot"></span>
-      <span id="syncText">Checking Supabase...</span>
+    <div class="status-group">
+      <div class="sync-badge" id="draftBadge">
+        <span class="dot" id="draftDot"></span>
+        <span id="draftText">Auto-Save Ready</span>
+      </div>
+      <div class="sync-badge" id="syncBadge">
+        <span class="dot offline" id="syncDot"></span>
+        <span id="syncText">Checking Supabase...</span>
+      </div>
     </div>
   </div>
 </header>
 
 <div class="container">
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('tab-jobs', this)">1. Which Jobs?</button>
-    <button class="tab-btn" onclick="switchTab('tab-vetting', this)">2. Client Scam Check</button>
-    <button class="tab-btn" onclick="switchTab('tab-proposal', this)">3. Proposal Builder</button>
-    <button class="tab-btn" onclick="switchTab('tab-saved', this)">4. Saved Tracker (<span id="savedCount">0</span>)</button>
-    <button class="tab-btn" onclick="switchTab('tab-scripts', this)">5. Safety Scripts</button>
+    <button class="tab-btn active" id="btn-tab-jobs" onclick="switchTab('tab-jobs', this)">1. Which Jobs?</button>
+    <button class="tab-btn" id="btn-tab-vetting" onclick="switchTab('tab-vetting', this)">2. Client Scam Check</button>
+    <button class="tab-btn" id="btn-tab-proposal" onclick="switchTab('tab-proposal', this)">3. Proposal Builder</button>
+    <button class="tab-btn" id="btn-tab-saved" onclick="switchTab('tab-saved', this)">4. Saved Tracker (<span id="savedCount">0</span>)</button>
+    <button class="tab-btn" id="btn-tab-scripts" onclick="switchTab('tab-scripts', this)">5. Safety Scripts</button>
   </div>
 
   <!-- TAB 1: WHICH JOBS TO CHOOSE -->
@@ -388,12 +413,12 @@
 
     <div class="card">
       <h2>Quick "Should I Spend Connects?" Pre-Filter</h2>
-      <p class="subtext">Check all boxes that apply to the Upwork job post before you bid:</p>
-      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Payment method is verified</label>
-      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Posted recently (under 6 hours ago or under 15 proposals)</label>
-      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Clearly names tools or workflows I handle (Power BI, SQL, Excel, CPQ, AI video)</label>
-      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Client hire rate is strong (or a detailed brief from a new client)</label>
-      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Budget is realistic for the scope</label>
+      <p class="subtext">Your ticks save automatically every time you change them:</p>
+      <label class="check-item"><input type="checkbox" id="chk0" class="fit-chk" onchange="onWorkspaceChange(); evalFit();"> Payment method is verified</label>
+      <label class="check-item"><input type="checkbox" id="chk1" class="fit-chk" onchange="onWorkspaceChange(); evalFit();"> Posted recently (under 6 hours ago or under 15 proposals)</label>
+      <label class="check-item"><input type="checkbox" id="chk2" class="fit-chk" onchange="onWorkspaceChange(); evalFit();"> Clearly names tools or workflows I handle (Power BI, SQL, Excel, CPQ, AI video)</label>
+      <label class="check-item"><input type="checkbox" id="chk3" class="fit-chk" onchange="onWorkspaceChange(); evalFit();"> Client hire rate is strong (or a detailed brief from a new client)</label>
+      <label class="check-item"><input type="checkbox" id="chk4" class="fit-chk" onchange="onWorkspaceChange(); evalFit();"> Budget is realistic for the scope</label>
       <div id="fitResult" class="verdict-box" style="margin-top:12px;">
         <strong>Status:</strong> Tick the boxes above to check if this job is worth Connects.
       </div>
@@ -404,16 +429,16 @@
   <div id="tab-vetting" class="panel">
     <div class="card">
       <h2>Step 1: Paste the Upwork Job Post or Client Message</h2>
-      <p class="subtext">Checks red and green flags and sends your job info to the Proposal Builder and Tracker.</p>
+      <p class="subtext">Everything you type or select auto-saves immediately—even if you refresh or deploy a new update to the webapp.</p>
 
       <div class="grid-2" style="margin-bottom:10px;">
         <div>
           <label for="jobTitleInput">Job Title</label>
-          <input type="text" id="jobTitleInput" placeholder="e.g., Build Sales & Margin Power BI Dashboard from CSV/SQL" />
+          <input type="text" id="jobTitleInput" oninput="onWorkspaceChange()" placeholder="e.g., Build Sales & Margin Power BI Dashboard from CSV/SQL" />
         </div>
         <div>
           <label for="laneSelect">Best Matching Lane</label>
-          <select id="laneSelect">
+          <select id="laneSelect" onchange="onWorkspaceChange()">
             <option value="data">Power BI, SQL &amp; Data Analytics</option>
             <option value="revops">Salesforce CPQ, Deal Desk &amp; RevOps</option>
             <option value="ai">AI Video &amp; Storytelling Workflows</option>
@@ -422,12 +447,12 @@
       </div>
 
       <label for="jobPostInput">Paste Full Job Description or Client Chat</label>
-      <textarea id="jobPostInput" placeholder="Paste the full Upwork job description here..."></textarea>
+      <textarea id="jobPostInput" oninput="onWorkspaceChange()" placeholder="Paste the full Upwork job description here..."></textarea>
 
       <div class="btn-row">
         <button class="btn btn-outline btn-sm" onclick="loadSample('legit')">Load Legit Job Sample</button>
         <button class="btn btn-outline btn-sm" onclick="loadSample('scam')">Load Scam Job Sample</button>
-        <button class="btn btn-outline btn-sm" onclick="clearInputs()">Clear</button>
+        <button class="btn btn-outline btn-sm" onclick="clearInputs()">Clear Current Draft</button>
       </div>
     </div>
 
@@ -436,14 +461,14 @@
       <div class="grid-3">
         <div>
           <label for="payVerified">Payment Method</label>
-          <select id="payVerified">
+          <select id="payVerified" onchange="onWorkspaceChange()">
             <option value="yes">Verified</option>
             <option value="no">Unverified</option>
           </select>
         </div>
         <div>
           <label for="hireRate">Client Hire Rate</label>
-          <select id="hireRate">
+          <select id="hireRate" onchange="onWorkspaceChange()">
             <option value="high">50% or higher</option>
             <option value="mid">20% – 49%</option>
             <option value="new">New Client</option>
@@ -452,7 +477,7 @@
         </div>
         <div>
           <label for="clientSpend">Total Past Spend</label>
-          <select id="clientSpend">
+          <select id="clientSpend" onchange="onWorkspaceChange()">
             <option value="high">$1,000+ spent</option>
             <option value="low">$1 – $999 spent</option>
             <option value="none">$0 spent</option>
@@ -473,12 +498,12 @@
   <div id="tab-proposal" class="panel">
     <div class="card">
       <h2>Custom Proposal &amp; Screening Answers Generator</h2>
-      <p class="subtext">Generates a structured proposal and answers for common screening questions from your pasted job.</p>
+      <p class="subtext">You can edit the generated proposal directly—any edits auto-save automatically.</p>
 
       <div class="grid-2" style="margin-bottom:10px;">
         <div>
           <label for="deliveryDays">Estimated Delivery Time</label>
-          <select id="deliveryDays">
+          <select id="deliveryDays" onchange="onWorkspaceChange()">
             <option value="2–3 days">2–3 days (Quick win)</option>
             <option value="4–5 days">4–5 days (Standard project)</option>
             <option value="1 week">1 week (Full workflow/dashboard)</option>
@@ -486,18 +511,18 @@
         </div>
         <div>
           <label for="clientName">Client Name (Optional)</label>
-          <input type="text" id="clientName" placeholder="Leave blank if unknown" />
+          <input type="text" id="clientName" oninput="onWorkspaceChange()" placeholder="Leave blank if unknown" />
         </div>
       </div>
 
       <div class="btn-row">
         <button class="btn btn-primary" onclick="generateProposal()">Generate Custom Proposal</button>
         <button class="btn btn-outline" onclick="copyProposal()">Copy Proposal</button>
-        <button class="btn btn-navy" onclick="saveJobEntry()">Save Job &amp; Proposal</button>
+        <button class="btn btn-navy" onclick="saveJobEntry()">Save Job &amp; Proposal to Cloud</button>
       </div>
 
-      <h3 style="margin-top:16px;">Cover Letter</h3>
-      <div id="proposalOutput" class="output-box">Click "Generate Custom Proposal" after pasting a job description in Tab 2.</div>
+      <h3 style="margin-top:16px;">Cover Letter (Editable &amp; Auto-Saved)</h3>
+      <textarea id="proposalOutput" class="editable-proposal" oninput="onWorkspaceChange()" placeholder="Click 'Generate Custom Proposal' after pasting a job description in Tab 2..."></textarea>
 
       <h3 style="margin-top:16px;">Screening Question Drafts</h3>
       <div id="screeningOutput" class="output-box">Screening question answers will appear here automatically.</div>
@@ -510,9 +535,12 @@
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
         <div>
           <h2>Saved Jobs &amp; Proposals</h2>
-          <p class="subtext" style="margin-bottom:0;">Syncs with Supabase when connected, with local browser backup.</p>
+          <p class="subtext" style="margin-bottom:0;">Persists in Supabase cloud &amp; browser storage across every webapp update.</p>
         </div>
-        <button class="btn btn-outline btn-sm" onclick="fetchSavedJobs()">Refresh List</button>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn btn-outline btn-sm" onclick="exportBackupJSON()">Download Backup (.json)</button>
+          <button class="btn btn-outline btn-sm" onclick="fetchSavedJobs()">Refresh List</button>
+        </div>
       </div>
       <div id="savedListContainer">
         <p class="subtext">Loading saved jobs...</p>
@@ -553,15 +581,20 @@
   </div>
 </div>
 
-<div class="toast" id="toast">Copied to clipboard!</div>
+<div class="toast" id="toast">Saved!</div>
 
 <script>
   const SUPABASE_URL = "https://gezqlcrxkuqefuhmllud.supabase.co";
   const SUPABASE_KEY = "sb_publishable_edjPMPbBiqVS2VjWGAkjMA_0jb64EbA";
-  const LOCAL_KEY = "upwork_copilot_local_jobs_v1";
+  // Stable storage keys so future webapp updates preserve all saved data
+  const LOCAL_JOBS_KEY = "upwork_copilot_local_jobs_v1";
+  const WORKSPACE_STATE_KEY = "upwork_copilot_workspace_state_v1";
 
   let sbClient = null;
   let lastTrustScore = null;
+  let activeTabId = "tab-jobs";
+  let autoSaveTimer = null;
+  let cloudSyncTimer = null;
 
   try {
     if (window.supabase && typeof window.supabase.createClient === "function") {
@@ -588,26 +621,176 @@
   }
 
   function switchTab(tabId, btn) {
+    activeTabId = tabId;
     document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     document.getElementById(tabId).classList.add("active");
     if (btn) btn.classList.add("active");
+    saveWorkspaceStateNow();
     if (tabId === "tab-saved") fetchSavedJobs();
   }
 
+  // ---------- PERSISTENT WORKSPACE AUTO-SAVE ----------
+  function captureWorkspaceState() {
+    return {
+      activeTabId,
+      checks: [0, 1, 2, 3, 4].map(i => Boolean(document.getElementById("chk" + i)?.checked)),
+      jobTitle: document.getElementById("jobTitleInput").value,
+      lane: document.getElementById("laneSelect").value,
+      jobPost: document.getElementById("jobPostInput").value,
+      payVerified: document.getElementById("payVerified").value,
+      hireRate: document.getElementById("hireRate").value,
+      clientSpend: document.getElementById("clientSpend").value,
+      deliveryDays: document.getElementById("deliveryDays").value,
+      clientName: document.getElementById("clientName").value,
+      proposalText: document.getElementById("proposalOutput").value,
+      screeningText: document.getElementById("screeningOutput").textContent,
+      lastTrustScore,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function saveWorkspaceStateNow() {
+    try {
+      const state = captureWorkspaceState();
+      localStorage.setItem(WORKSPACE_STATE_KEY, JSON.stringify(state));
+      const dText = document.getElementById("draftText");
+      const dDot = document.getElementById("draftDot");
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      dText.textContent = "Draft Saved " + timeStr;
+      dDot.classList.remove("offline");
+    } catch (e) {
+      console.error("Local state save error:", e);
+    }
+  }
+
+  async function syncActiveDraftToCloud() {
+    if (!sbClient) return;
+    const state = captureWorkspaceState();
+    if (!state.jobPost.trim() && !state.jobTitle.trim() && !state.proposalText.trim()) return;
+
+    try {
+      // Keeps a single rolling "__ACTIVE_DRAFT__" record in Supabase so your live edits sync across phone & laptop
+      const { data: existing } = await sbClient
+        .from("saved_jobs")
+        .select("id")
+        .eq("status", "__ACTIVE_DRAFT__")
+        .limit(1);
+
+      const payload = {
+        job_title: state.jobTitle || "Current Working Draft",
+        job_text: state.jobPost,
+        trust_score: state.lastTrustScore !== null ? state.lastTrustScore : 60,
+        proposal_text: state.proposalText,
+        status: "__ACTIVE_DRAFT__"
+      };
+
+      if (existing && existing.length > 0) {
+        await sbClient.from("saved_jobs").update(payload).eq("id", existing[0].id);
+      } else {
+        await sbClient.from("saved_jobs").insert([payload]);
+      }
+    } catch (e) {
+      console.warn("Cloud draft sync skipped:", e);
+    }
+  }
+
+  function onWorkspaceChange() {
+    document.getElementById("draftText").textContent = "Saving...";
+    document.getElementById("draftDot").classList.add("offline");
+
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+      saveWorkspaceStateNow();
+    }, 250);
+
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => {
+      syncActiveDraftToCloud();
+    }, 1800);
+  }
+
+  async function restoreWorkspaceState() {
+    let restored = false;
+    try {
+      const raw = localStorage.getItem(WORKSPACE_STATE_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (Array.isArray(s.checks)) {
+          s.checks.forEach((val, idx) => {
+            const el = document.getElementById("chk" + idx);
+            if (el) el.checked = Boolean(val);
+          });
+          evalFit(true);
+        }
+        if (s.jobTitle !== undefined) document.getElementById("jobTitleInput").value = s.jobTitle;
+        if (s.lane) document.getElementById("laneSelect").value = s.lane;
+        if (s.jobPost !== undefined) document.getElementById("jobPostInput").value = s.jobPost;
+        if (s.payVerified) document.getElementById("payVerified").value = s.payVerified;
+        if (s.hireRate) document.getElementById("hireRate").value = s.hireRate;
+        if (s.clientSpend) document.getElementById("clientSpend").value = s.clientSpend;
+        if (s.deliveryDays) document.getElementById("deliveryDays").value = s.deliveryDays;
+        if (s.clientName !== undefined) document.getElementById("clientName").value = s.clientName;
+        if (s.proposalText !== undefined) document.getElementById("proposalOutput").value = s.proposalText;
+        if (s.screeningText) document.getElementById("screeningOutput").textContent = s.screeningText;
+        if (s.lastTrustScore !== undefined) lastTrustScore = s.lastTrustScore;
+        if (s.jobPost && s.jobPost.trim()) analyzeJob(true);
+
+        if (s.activeTabId && document.getElementById(s.activeTabId)) {
+          const btn = document.getElementById("btn-" + s.activeTabId);
+          document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.getElementById(s.activeTabId).classList.add("active");
+          if (btn) btn.classList.add("active");
+          activeTabId = s.activeTabId;
+        }
+        restored = true;
+      }
+    } catch (e) {
+      console.error("Local restore error:", e);
+    }
+
+    // If local storage was empty (e.g. opened on a new device), pull latest draft from Supabase
+    if (!restored && sbClient) {
+      try {
+        const { data } = await sbClient
+          .from("saved_jobs")
+          .select("*")
+          .eq("status", "__ACTIVE_DRAFT__")
+          .limit(1);
+        if (data && data.length > 0) {
+          const d = data[0];
+          document.getElementById("jobTitleInput").value = d.job_title || "";
+          document.getElementById("jobPostInput").value = d.job_text || "";
+          document.getElementById("proposalOutput").value = d.proposal_text || "";
+          lastTrustScore = d.trust_score;
+          if (d.job_text) analyzeJob(true);
+          saveWorkspaceStateNow();
+        }
+      } catch (e) {
+        console.warn("Cloud draft restore skipped:", e);
+      }
+    }
+  }
+
+  // Save immediately before page reload / tab close / app update
+  window.addEventListener("beforeunload", () => {
+    saveWorkspaceStateNow();
+  });
+
   function getLocalJobs() {
     try {
-      return JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]");
+      return JSON.parse(localStorage.getItem(LOCAL_JOBS_KEY) || "[]");
     } catch {
       return [];
     }
   }
 
   function setLocalJobs(items) {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(items));
+    localStorage.setItem(LOCAL_JOBS_KEY, JSON.stringify(items));
   }
 
-  function evalFit() {
+  function evalFit(silent = false) {
     const checks = document.querySelectorAll(".fit-chk:checked").length;
     const box = document.getElementById("fitResult");
     if (checks === 5) {
@@ -620,6 +803,7 @@
       box.className = "verdict-box danger";
       box.innerHTML = `<strong>SKIP THIS JOB (${checks}/5):</strong> Save Connects for a better-matched, verified job.`;
     }
+    if (!silent) onWorkspaceChange();
   }
 
   function loadSample(type) {
@@ -639,19 +823,23 @@
       document.getElementById("clientSpend").value = "none";
     }
     analyzeJob();
+    onWorkspaceChange();
   }
 
   function clearInputs() {
     document.getElementById("jobTitleInput").value = "";
     document.getElementById("jobPostInput").value = "";
+    document.getElementById("proposalOutput").value = "";
     document.getElementById("vettingOutput").style.display = "none";
     lastTrustScore = null;
+    saveWorkspaceStateNow();
+    showToast("Draft cleared");
   }
 
-  function analyzeJob() {
+  function analyzeJob(silent = false) {
     const text = (document.getElementById("jobPostInput").value || "").trim();
     if (!text) {
-      showToast("Paste a job description first!");
+      if (!silent) showToast("Paste a job description first!");
       return null;
     }
     const lower = text.toLowerCase();
@@ -721,6 +909,7 @@
     const out = document.getElementById("vettingOutput");
     out.innerHTML = html;
     out.style.display = "block";
+    if (!silent) saveWorkspaceStateNow();
     return score;
   }
 
@@ -728,7 +917,7 @@
     const score = analyzeJob();
     if (score === null) return;
     generateProposal();
-    switchTab("tab-proposal", document.querySelectorAll(".tab-btn")[2]);
+    switchTab("tab-proposal", document.getElementById("btn-tab-proposal"));
   }
 
   function generateProposal() {
@@ -792,19 +981,20 @@ ${question}
 3. Availability:
 I can start once the milestone is set up and share an initial update within 24 hours.`;
 
-    document.getElementById("proposalOutput").textContent = proposal;
+    document.getElementById("proposalOutput").value = proposal;
     document.getElementById("screeningOutput").textContent = screening;
+    onWorkspaceChange();
   }
 
   function copyProposal() {
-    const txt = document.getElementById("proposalOutput").textContent;
+    const txt = document.getElementById("proposalOutput").value;
     navigator.clipboard.writeText(txt).then(() => showToast("Proposal copied!"));
   }
 
   async function saveJobEntry() {
     const title = document.getElementById("jobTitleInput").value.trim() || "Untitled Job";
     const jobText = document.getElementById("jobPostInput").value.trim();
-    const proposalText = document.getElementById("proposalOutput").textContent.trim();
+    const proposalText = document.getElementById("proposalOutput").value.trim();
 
     if (!jobText) {
       showToast("Paste a job post before saving!");
@@ -824,6 +1014,7 @@ I can start once the milestone is set up and share an initial update within 24 h
 
     const existingLocal = getLocalJobs();
     setLocalJobs([localRecord, ...existingLocal]);
+    saveWorkspaceStateNow();
 
     if (sbClient) {
       const { error } = await sbClient.from("saved_jobs").insert([{
@@ -836,9 +1027,9 @@ I can start once the milestone is set up and share an initial update within 24 h
 
       if (error) {
         console.warn("Supabase insert error:", error.message);
-        showToast("Saved locally (check Supabase table setup)");
+        showToast("Saved locally (check Supabase RLS policy)");
       } else {
-        showToast("Saved to Supabase!");
+        showToast("Saved to Supabase & local storage!");
       }
     } else {
       showToast("Saved locally in browser");
@@ -869,16 +1060,33 @@ I can start once the milestone is set up and share an initial update within 24 h
     fetchSavedJobs();
   }
 
+  function exportBackupJSON() {
+    const backup = {
+      exportedAt: new Date().toISOString(),
+      workspace: captureWorkspaceState(),
+      savedJobs: getLocalJobs()
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "upwork_copilot_backup.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Backup downloaded!");
+  }
+
   function renderSavedCards(items) {
     const container = document.getElementById("savedListContainer");
-    document.getElementById("savedCount").textContent = items.length;
+    const visibleItems = items.filter(i => i.status !== "__ACTIVE_DRAFT__");
+    document.getElementById("savedCount").textContent = visibleItems.length;
 
-    if (!items.length) {
-      container.innerHTML = `<p class="subtext">No saved jobs yet. Analyze a job in Tab 2, generate a proposal in Tab 3, and click <strong>Save Job &amp; Proposal</strong>.</p>`;
+    if (!visibleItems.length) {
+      container.innerHTML = `<p class="subtext">No saved jobs yet. Analyze a job in Tab 2, generate a proposal in Tab 3, and click <strong>Save Job &amp; Proposal to Cloud</strong>.</p>`;
       return;
     }
 
-    container.innerHTML = items.map(item => {
+    container.innerHTML = visibleItems.map(item => {
       let bClass = "badge-green";
       if (item.trust_score < 45) bClass = "badge-red";
       else if (item.trust_score < 70) bClass = "badge-amber";
@@ -930,10 +1138,11 @@ I can start once the milestone is set up and share an initial update within 24 h
     const { data, error } = await sbClient
       .from("saved_jobs")
       .select("*")
+      .neq("status", "__ACTIVE_DRAFT__")
       .order("created_at", { ascending: false });
 
     if (error) {
-      badgeText.textContent = "Local Backup (Check Table)";
+      badgeText.textContent = "Local Backup (Check RLS)";
       badgeDot.classList.add("offline");
       renderSavedCards(localItems);
       return;
@@ -941,10 +1150,18 @@ I can start once the milestone is set up and share an initial update within 24 h
 
     badgeText.textContent = "Supabase Synced";
     badgeDot.classList.remove("offline");
-    renderSavedCards(data && data.length ? data : localItems);
+    if (data && data.length) {
+      setLocalJobs(data);
+      renderSavedCards(data);
+    } else {
+      renderSavedCards(localItems);
+    }
   }
 
-  fetchSavedJobs();
+  (async function initApp() {
+    await restoreWorkspaceState();
+    await fetchSavedJobs();
+  })();
 </script>
 </body>
 </html>
