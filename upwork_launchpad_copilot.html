@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upwork Launchpad & Proposal Copilot — Dhanisha Sharma</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --slate: #1e293b;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-soft: #f0fdfa;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, #1e3a5f 100%);
+      color: #fff;
+      padding: 20px 16px;
+      border-bottom: 3px solid var(--teal);
+    }
+    .header-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    header p {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+    .dot.offline { background: #f59e0b; }
+
+    .container {
+      max-width: 1020px;
+      margin: 18px auto 0;
+      padding: 0 14px;
+    }
+
+    /* Mobile-friendly scrollable / wrapping tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 760px) {
+      .tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .tabs button:last-child {
+        grid-column: span 2;
+      }
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 8px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--slate);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--navy);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      font-size: 1.08rem;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .card h3 {
+      font-size: 0.96rem;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .subtext {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 760px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--slate);
+      margin-bottom: 5px;
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    textarea { min-height: 135px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease;
+    }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover { background: var(--teal-dark); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover { background: #1e293b; }
+    .btn-outline {
+      background: #fff;
+      color: var(--slate);
+      border: 1px solid #cbd5e1;
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .pill {
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+      border: 1px solid #99f6e4;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill:hover { background: #ccfbf1; }
+
+    .verdict-box {
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 14px;
+      border-left: 5px solid var(--teal);
+      background: var(--teal-soft);
+    }
+    .verdict-box.safe { background: var(--green-bg); border-left-color: var(--green); }
+    .verdict-box.warn { background: var(--amber-bg); border-left-color: var(--amber); }
+    .verdict-box.danger { background: var(--red-bg); border-left-color: var(--red); }
+
+    .flag-list {
+      list-style: none;
+      margin-top: 8px;
+    }
+    .flag-list li {
+      font-size: 0.85rem;
+      padding: 4px 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      padding: 6px 0;
+      cursor: pointer;
+    }
+    .check-item input { width: 16px; height: 16px; accent-color: var(--teal); }
+
+    .output-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px;
+      white-space: pre-wrap;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      margin-top: 10px;
+    }
+
+    .saved-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .saved-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-green { background: var(--green-bg); color: var(--green); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); }
+    .badge-red { background: var(--red-bg); color: var(--red); }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Upwork Launchpad &amp; Proposal Copilot</h1>
+      <p>Client Legitimacy Analyzer, Smart Proposal Builder &amp; Cloud Job Tracker</p>
+    </div>
+    <div class="sync-badge" id="syncBadge">
+      <span class="dot" id="syncDot"></span>
+      <span id="syncText">Connecting to Supabase...</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-jobs', this)">1. Which Jobs?</button>
+    <button class="tab-btn" onclick="switchTab('tab-vetting', this)">2. Client Scam Check</button>
+    <button class="tab-btn" onclick="switchTab('tab-proposal', this)">3. Proposal Builder</button>
+    <button class="tab-btn" onclick="switchTab('tab-saved', this)">4. Saved Tracker (<span id="savedCount">0</span>)</button>
+    <button class="tab-btn" onclick="switchTab('tab-scripts', this)">5. Safety Scripts</button>
+  </div>
+
+  <!-- TAB 1: WHICH JOBS TO CHOOSE -->
+  <div id="tab-jobs" class="panel active">
+    <div class="card">
+      <h2>Best 3 Lanes for Your Profile (Click Any Keyword to Copy for Upwork Search)</h2>
+      <p class="subtext">As a newcomer, target small, well-scoped jobs ($50–$300 fixed or $22–$30/hr) posted in the last 1–6 hours with Payment Verified.</p>
+
+      <div class="grid-3">
+        <div class="card" style="margin-bottom:0; background:#f8fafc;">
+          <h3>Lane 1: Power BI &amp; Data Cleanup</h3>
+          <p class="subtext" style="margin-bottom:8px;">Highest job volume. Great for landing your first 1–3 five-star reviews fast.</p>
+          <div class="pill-row">
+            <span class="pill" onclick="copyText('Power BI dashboard')">Power BI dashboard</span>
+            <span class="pill" onclick="copyText('SQL data cleaning')">SQL data cleaning</span>
+            <span class="pill" onclick="copyText('Excel automation')">Excel automation</span>
+            <span class="pill" onclick="copyText('KPI reporting')">KPI reporting</span>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0; background:#f8fafc;">
+          <h3>Lane 2: Salesforce CPQ &amp; RevOps</h3>
+          <p class="subtext" style="margin-bottom:8px;">Low competition, high trust. Businesses pay premium rates for clean pricing &amp; Q2C workflows.</p>
+          <div class="pill-row">
+            <span class="pill" onclick="copyText('Salesforce CPQ')">Salesforce CPQ</span>
+            <span class="pill" onclick="copyText('Quote to Cash')">Quote to Cash</span>
+            <span class="pill" onclick="copyText('Deal desk')">Deal desk</span>
+            <span class="pill" onclick="copyText('Renewal operations')">Renewal operations</span>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0; background:#f8fafc;">
+          <h3>Lane 3: AI Video &amp; Content Workflows</h3>
+          <p class="subtext" style="margin-bottom:8px;">Fast turnaround projects for creators and brands needing AI storytelling &amp; shorts.</p>
+          <div class="pill-row">
+            <span class="pill" onclick="copyText('AI video editing')">AI video editing</span>
+            <span class="pill" onclick="copyText('AI short form video')">AI short form video</span>
+            <span class="pill" onclick="copyText('YouTube shorts editor')">YouTube shorts editor</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Quick "Should I Spend Connects?" Pre-Filter</h2>
+      <p class="subtext">Check all boxes that apply to the Upwork job post before you bid:</p>
+      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Payment method is verified (blue checkmark)</label>
+      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Posted less than 6 hours ago (or under 15 proposals)</label>
+      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Clearly names a tool or problem I know (Power BI, SQL, Excel, Salesforce, AI video)</label>
+      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Client hire rate is 40%+ (or brand-new client with a realistic, detailed technical brief)</label>
+      <label class="check-item"><input type="checkbox" class="fit-chk" onchange="evalFit()"> Budget is realistic (not $5 for a full dashboard or $80/hr for vague typing)</label>
+      <div id="fitResult" class="verdict-box" style="margin-top:12px;">
+        <strong>Status:</strong> Tick the boxes above to see if this job is worth your Connects.
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: CLIENT LEGITIMACY & SCAM CHECKER -->
+  <div id="tab-vetting" class="panel">
+    <div class="card">
+      <h2>Step 1: Paste the Upwork Job Post or Client Message</h2>
+      <p class="subtext">Runs instant red-flag detection AND feeds directly into the Proposal Builder &amp; Supabase Cloud Tracker.</p>
+
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label for="jobTitleInput">Job Title</label>
+          <input type="text" id="jobTitleInput" placeholder="e.g., Build Sales & Margin Power BI Dashboard from CSV/SQL" />
+        </div>
+        <div>
+          <label for="laneSelect">Best Matching Lane</label>
+          <select id="laneSelect">
+            <option value="data">Power BI, SQL &amp; Data Analytics</option>
+            <option value="revops">Salesforce CPQ, Deal Desk &amp; RevOps</option>
+            <option value="ai">AI Video &amp; Storytelling Workflows</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="jobPostInput">Paste Full Job Description or Client Chat</label>
+      <textarea id="jobPostInput" placeholder="Paste the full Upwork job description here..."></textarea>
+
+      <div class="btn-row">
+        <button class="btn btn-outline btn-sm" onclick="loadSample('legit')">Load Legit Job Sample</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSample('scam')">Load Scam Job Sample</button>
+        <button class="btn btn-outline btn-sm" onclick="clearInputs()">Clear</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Step 2: Client Sidebar Stats (From Right Side of Upwork Job Page)</h2>
+      <div class="grid-3">
+        <div>
+          <label for="payVerified">Payment Method</label>
+          <select id="payVerified">
+            <option value="yes">Verified (Blue Check)</option>
+            <option value="no">Unverified</option>
+          </select>
+        </div>
+        <div>
+          <label for="hireRate">Client Hire Rate</label>
+          <select id="hireRate">
+            <option value="high">50% or higher</option>
+            <option value="mid">20% – 49%</option>
+            <option value="new">New Client (0 jobs posted yet)</option>
+            <option value="zero">0% Hire Rate (Many open jobs, 0 hires)</option>
+          </select>
+        </div>
+        <div>
+          <label for="clientSpend">Total Past Spend</label>
+          <select id="clientSpend">
+            <option value="high">$1,000+ spent</option>
+            <option value="low">$1 – $999 spent</option>
+            <option value="none">$0 spent</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="analyzeJob()">Analyze Legitimacy &amp; Score</button>
+        <button class="btn btn-navy" onclick="analyzeAndGoProposal()">Analyze &amp; Generate Proposal &rarr;</button>
+      </div>
+
+      <div id="vettingOutput" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: SMART PROPOSAL BUILDER -->
+  <div id="tab-proposal" class="panel">
+    <div class="card">
+      <h2>Custom Proposal &amp; Screening Answers Generator</h2>
+      <p class="subtext">Tailored to the job you pasted in Tab 2, with a punchy 2-line preview hook so clients actually open your bid.</p>
+
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label for="deliveryDays">Estimated Delivery Time</label>
+          <select id="deliveryDays">
+            <option value="2–3 days">2–3 days (Quick win)</option>
+            <option value="4–5 days">4–5 days (Standard project)</option>
+            <option value="1 week">1 week (Full workflow/dashboard)</option>
+          </select>
+        </div>
+        <div>
+          <label for="clientName">Client Name (Optional — leave blank if unknown)</label>
+          <input type="text" id="clientName" placeholder="e.g., Sarah or Team" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="generateProposal()">Generate Custom Proposal</button>
+        <button class="btn btn-outline" onclick="copyProposal()">Copy Proposal</button>
+        <button class="btn btn-navy" onclick="saveToSupabase()">Save Job &amp; Proposal to Cloud</button>
+      </div>
+
+      <h3 style="margin-top:16px;">Cover Letter (Ready to Paste on Upwork)</h3>
+      <div id="proposalOutput" class="output-box">Click "Generate Custom Proposal" after pasting a job description in Tab 2.</div>
+
+      <h3 style="margin-top:16px;">Bonus: Answers to Common Upwork Screening Questions</h3>
+      <div id="screeningOutput" class="output-box">Screening question answers will appear here automatically.</div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SAVED CLOUD TRACKER (SUPABASE) -->
+  <div id="tab-saved" class="panel">
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <div>
+          <h2>Saved Jobs &amp; Proposals (Synced via Supabase)</h2>
+          <p class="subtext" style="margin-bottom:0;">Access your vetted jobs and proposals seamlessly across your phone and laptop.</p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="fetchSavedJobs()">Refresh List</button>
+      </div>
+      <div id="savedListContainer">
+        <p class="subtext">Loading saved jobs from Supabase...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: SAFETY SCRIPTS & PLAYBOOK -->
+  <div id="tab-scripts" class="panel">
+    <div class="card">
+      <h2>Copy-Paste Client Safety &amp; Negotiation Scripts</h2>
+      <p class="subtext">Tap any button to copy a firm, polite reply that keeps your Upwork account and payments 100% protected.</p>
+
+      <div class="card" style="background:#f8fafc;">
+        <h3>1. Client asks to move to Telegram / WhatsApp before hiring</h3>
+        <div class="output-box" id="scr1">Thanks for reaching out! To follow Upwork's Terms of Service and keep both of us protected, I keep all communication and calls inside Upwork until our contract is officially active. Happy to jump on an Upwork Zoom call right here whenever you're ready.</div>
+        <div class="btn-row"><button class="btn btn-outline btn-sm" onclick="copyEl('scr1')">Copy Script</button></div>
+      </div>
+
+      <div class="card" style="background:#f8fafc;">
+        <h3>2. Client asks for a big unpaid "test task" before hiring</h3>
+        <div class="output-box" id="scr2">I'd be glad to show how I approach this! While I don't complete unpaid production work, I can share a similar sample from my portfolio—or we can set up a small, paid $30–$50 test milestone on a subset of your data so you can verify my quality risk-free.</div>
+        <div class="btn-row"><button class="btn btn-outline btn-sm" onclick="copyEl('scr2')">Copy Script</button></div>
+      </div>
+
+      <div class="card" style="background:#f8fafc;">
+        <h3>3. Client sends an offer without funding the milestone</h3>
+        <div class="output-box" id="scr3">Thank you for the offer! Everything looks clear on the scope. As soon as Milestone 1 is funded in escrow on your end, I will kick off immediately and share my first progress update within 24 hours.</div>
+        <div class="btn-row"><button class="btn btn-outline btn-sm" onclick="copyEl('scr3')">Copy Script</button></div>
+      </div>
+
+      <div class="card" style="background:#f8fafc; margin-bottom:0;">
+        <h3>4. Asking for your first 5-star review after delivery</h3>
+        <div class="output-box" id="scr4">I'm glad the final deliverable met everything you needed! Since I'm actively building my track record here on Upwork, if you're happy with the work, leaving a quick review on the contract would mean a lot. Let me know anytime you need Phase 2 updates!</div>
+        <div class="btn-row"><button class="btn btn-outline btn-sm" onclick="copyEl('scr4')">Copy Script</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+  // Supabase Configuration
+  const SUPABASE_URL = "https://gezqlcrxkuqefuhmllud.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_edjPMPbBiqVS2VjWGAkjMA_0jb64EbA";
+  let sbClient = null;
+  let lastTrustScore = null;
+
+  try {
+    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  } catch (e) {
+    console.error("Supabase init error:", e);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  function copyText(txt) {
+    navigator.clipboard.writeText(txt).then(() => showToast("Copied: " + txt));
+  }
+
+  function copyEl(id) {
+    const txt = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(txt).then(() => showToast("Script copied!"));
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(tabId).classList.add("active");
+    if (btn) btn.classList.add("active");
+    if (tabId === "tab-saved") fetchSavedJobs();
+  }
+
+  function evalFit() {
+    const checks = document.querySelectorAll(".fit-chk:checked").length;
+    const box = document.getElementById("fitResult");
+    if (checks === 5) {
+      box.className = "verdict-box safe";
+      box.innerHTML = "<strong>STRONG GO (5/5):</strong> High-probability job worth spending Connects on. Move to Tab 2 to run the full scam check &amp; generate your proposal.";
+    } else if (checks >= 3) {
+      box.className = "verdict-box warn";
+      box.innerHTML = `<strong>PROCEED WITH CAUTION (${checks}/5):</strong> Check the missing criteria carefully before spending Connects.`;
+    } else {
+      box.className = "verdict-box danger";
+      box.innerHTML = `<strong>SKIP THIS JOB (${checks}/5):</strong> Save your Connects for a cleaner, verified match.`;
+    }
+  }
+
+  function loadSample(type) {
+    if (type === "legit") {
+      document.getElementById("jobTitleInput").value = "Power BI Executive Sales & Margin Dashboard from CSV/SQL";
+      document.getElementById("laneSelect").value = "data";
+      document.getElementById("jobPostInput").value = "We are a B2B SaaS company looking for a Data Analyst to clean our monthly CRM and billing CSV exports and build an interactive Power BI dashboard tracking MRR, churn, and gross margin by product line. Must have strong SQL and Power BI DAX experience. Looking for a 1-week turnaround with clear documentation.";
+      document.getElementById("payVerified").value = "yes";
+      document.getElementById("hireRate").value = "high";
+      document.getElementById("clientSpend").value = "high";
+    } else {
+      document.getElementById("jobTitleInput").value = "Urgent Simple Data Entry & Typing Work $65/hr";
+      document.getElementById("laneSelect").value = "data";
+      document.getElementById("jobPostInput").value = "Urgent hiring! No experience needed. Pay is $65 per hour. Contact our hiring manager directly on Telegram @hr_fastpay or WhatsApp immediately for interview and registration fee details.";
+      document.getElementById("payVerified").value = "no";
+      document.getElementById("hireRate").value = "zero";
+      document.getElementById("clientSpend").value = "none";
+    }
+    analyzeJob();
+  }
+
+  function clearInputs() {
+    document.getElementById("jobTitleInput").value = "";
+    document.getElementById("jobPostInput").value = "";
+    document.getElementById("vettingOutput").style.display = "none";
+    lastTrustScore = null;
+  }
+
+  function analyzeJob() {
+    const text = (document.getElementById("jobPostInput").value || "").trim();
+    if (!text) {
+      showToast("Paste a job description first!");
+      return null;
+    }
+    const lower = text.toLowerCase();
+    let score = 60;
+    const redFlags = [];
+    const greenFlags = [];
+
+    // Red flag keyword checks
+    const redRules = [
+      { keys: ["telegram", "whatsapp", "signal", "viber"], msg: "Pushes communication off Upwork (Telegram/WhatsApp) — classic scam/TOS violation.", pts: -45 },
+      { keys: ["registration fee", "security deposit", "buy equipment", "upfront fee", "send money", "gift card", "crypto", "usdt"], msg: "Requests upfront money, equipment purchase, or crypto — 100% scam.", pts: -60 },
+      { keys: ["free sample", "unpaid test", "free trial project", "work for free"], msg: "Asks for unpaid test work before hiring.", pts: -20 },
+      { keys: ["no experience needed", "easy typing", "kindly contact"], msg: "Uses common scam bait phrasing ('no experience needed' / 'kindly').", pts: -25 }
+    ];
+    redRules.forEach(r => {
+      if (r.keys.some(k => lower.includes(k))) {
+        redFlags.push(r.msg);
+        score += r.pts;
+      }
+    });
+
+    // Green flag keyword checks
+    const greenRules = [
+      { keys: ["power bi", "dax", "sql", "excel", "dashboard", "kpi", "etl", "data cleaning"], msg: "Names concrete analytics tools/deliverables (Power BI, SQL, Excel, KPIs).", pts: 12 },
+      { keys: ["salesforce", "cpq", "quote to cash", "q2c", "deal desk", "renewal", "crm"], msg: "Names concrete RevOps / Salesforce CPQ workflows.", pts: 12 },
+      { keys: ["milestone", "deliverable", "documentation", "loom", "video", "youtube", "shorts"], msg: "Defines structured project deliverables or scope.", pts: 8 }
+    ];
+    greenRules.forEach(g => {
+      if (g.keys.some(k => lower.includes(k))) {
+        greenFlags.push(g.msg);
+        score += g.pts;
+      }
+    });
+
+    // Sidebar stats
+    const pay = document.getElementById("payVerified").value;
+    const hire = document.getElementById("hireRate").value;
+    const spend = document.getElementById("clientSpend").value;
+
+    if (pay === "yes") { score += 12; greenFlags.push("Payment method verified on Upwork."); }
+    else { score -= 18; redFlags.push("Payment method is NOT verified yet."); }
+
+    if (hire === "high") { score += 10; greenFlags.push("Strong historical hire rate (50%+)."); }
+    else if (hire === "zero") { score -= 22; redFlags.push("0% hire rate across multiple open jobs — likely a time-waster."); }
+
+    if (spend === "high") { score += 8; greenFlags.push("Proven Upwork spending history ($1,000+)."); }
+
+    score = Math.max(0, Math.min(100, score));
+    lastTrustScore = score;
+
+    let boxClass = "safe";
+    let verdictTitle = `TRUST SCORE: ${score}/100 — SAFE TO APPLY`;
+    if (score < 45) {
+      boxClass = "danger";
+      verdictTitle = `TRUST SCORE: ${score}/100 — HIGH RISK / LIKELY SCAM (DO NOT APPLY)`;
+    } else if (score < 70) {
+      boxClass = "warn";
+      verdictTitle = `TRUST SCORE: ${score}/100 — MIXED SIGNALS (VERIFY BEFORE STARTING)`;
+    }
+
+    let html = `<div class="verdict-box ${boxClass}"><strong>${verdictTitle}</strong>`;
+    if (redFlags.length) {
+      html += `<ul class="flag-list">` + redFlags.map(f => `<li>&#10060; ${f}</li>`).join("") + `</ul>`;
+    }
+    if (greenFlags.length) {
+      html += `<ul class="flag-list">` + greenFlags.map(f => `<li>&#9989; ${f}</li>`).join("") + `</ul>`;
+    }
+    html += `</div>`;
+
+    const out = document.getElementById("vettingOutput");
+    out.innerHTML = html;
+    out.style.display = "block";
+    return score;
+  }
+
+  function analyzeAndGoProposal() {
+    const score = analyzeJob();
+    if (score === null) return;
+    generateProposal();
+    switchTab("tab-proposal", document.querySelectorAll(".tab-btn")[2]);
+  }
+
+  function generateProposal() {
+    const title = document.getElementById("jobTitleInput").value.trim() || "your project";
+    const text = document.getElementById("jobPostInput").value.trim();
+    const lane = document.getElementById("laneSelect").value;
+    const days = document.getElementById("deliveryDays").value;
+    const client = document.getElementById("clientName").value.trim();
+    const greeting = client ? `Hi ${client} —` : "Hi there —";
+
+    if (!text) {
+      showToast("Paste a job post in Tab 2 first!");
+      return;
+    }
+
+    let hook = "";
+    let bullets = "";
+    let proof = "";
+    let question = "";
+
+    if (lane === "data") {
+      hook = `${greeting} I read your post for "${title}" and can help you turn your raw data into a clean, automated reporting system within ${days}.`;
+      bullets = `Here is how I will handle this for you:
+• Step 1 (Data Audit & Cleanup): Validate your raw tables/CSVs in SQL & Excel, remove duplicates, and reconcile every metric so your numbers are 100% trustworthy.
+• Step 2 (Interactive Power BI Build): Design an executive-ready dashboard with clean DAX measures, drill-downs, and automated refresh logic.
+• Step 3 (Documentation & Handover): Deliver clear notes and a short walkthrough video so your team can use and update it effortlessly.`;
+      proof = `With hands-on experience across Data Analytics (SQL, Power BI, Excel) and Financial Planning & Analysis (FP&A), I focus on the business numbers behind the charts.`;
+      question = `Quick question: roughly how many data sources/tables are we connecting, and do you already have target KPI definitions documented?`;
+    } else if (lane === "revops") {
+      hook = `${greeting} I reviewed your requirements for "${title}" and can streamline your Salesforce / Quote-to-Cash workflow cleanly within ${days}.`;
+      bullets = `Here is my approach:
+• Step 1 (Workflow & Rule Audit): Review your current Salesforce / CPQ product bundles, pricing rules, or renewal bottlenecks to spot margin leaks or manual friction.
+• Step 2 (Clean Configuration & SOPs): Implement structured approval/quoting logic and clear Standard Operating Procedures your sales and finance teams can follow.
+• Step 3 (Pipeline & Renewal Visibility): Build clean reporting so leadership tracks renewals and deal velocity without spreadsheet guesswork.`;
+      proof = `I specialize in Deal Desk, Salesforce CPQ, and Quote-to-Cash operations—bridging sales, finance, and data accuracy.`;
+      question = `Quick question: are you looking to fix an existing CPQ/CRM bottleneck first, or document and build a fresh workflow from scratch?`;
+    } else {
+      hook = `${greeting} I checked your brief for "${title}" and can deliver high-retention, polished AI-enhanced video content within ${days}.`;
+      bullets = `Here is how we will execute:
+• Step 1 (Hook & Script Structure): Craft tight, curiosity-driven pacing built to hold viewer retention in the first 3 seconds.
+• Step 2 (AI Visuals & Clean Editing): Combine cohesive AI-generated visuals, crisp cuts, captions, and balanced sound design.
+• Step 3 (Fast Revisions): Share an early cut quickly so we lock your exact brand style.`;
+      proof = `I combine structured storytelling with modern generative AI production workflows to deliver consistent, scroll-stopping content.`;
+      question = `Quick question: do you have a reference channel style or script ready, or would you like me to handle scripting as well?`;
+    }
+
+    const proposal = `${hook}
+
+${bullets}
+
+${proof} ${question}
+
+Happy to jump on a quick 10-minute Upwork chat to map out the first milestone.
+
+Best,
+Dhanisha Sharma`;
+
+    const screening = `1. "Have you completed similar projects before?"
+Yes — I have hands-on experience delivering end-to-end SQL/Power BI reporting systems, financial variance models, and Salesforce CPQ / Quote-to-Cash workflows. I can share relevant samples right away in our chat.
+
+2. "What questions do you have about the project?"
+${question}
+
+3. "How soon can you start?"
+I am available to start immediately once the milestone is active and can share an initial progress check within the first 24 hours.`;
+
+    document.getElementById("proposalOutput").textContent = proposal;
+    document.getElementById("screeningOutput").textContent = screening;
+  }
+
+  function copyProposal() {
+    const txt = document.getElementById("proposalOutput").textContent;
+    navigator.clipboard.writeText(txt).then(() => showToast("Proposal copied to clipboard!"));
+  }
+
+  async function saveToSupabase() {
+    if (!sbClient) {
+      showToast("Supabase client not initialized.");
+      return;
+    }
+    const title = document.getElementById("jobTitleInput").value.trim() || "Untitled Upwork Job";
+    const jobText = document.getElementById("jobPostInput").value.trim();
+    const proposalText = document.getElementById("proposalOutput").textContent.trim();
+    if (!jobText) {
+      showToast("Paste a job post before saving!");
+      return;
+    }
+    const score = lastTrustScore !== null ? lastTrustScore : (analyzeJob() || 70);
+
+    const { error } = await sbClient.from("saved_jobs").insert([{
+      job_title: title,
+      job_text: jobText,
+      trust_score: score,
+      proposal_text: proposalText,
+      status: "Ready to Apply"
+    }]);
+
+    if (error) {
+      console.error(error);
+      showToast("Save failed: " + error.message);
+    } else {
+      showToast("Saved to Supabase cloud!");
+      fetchSavedJobs();
+    }
+  }
+
+  async function updateJobStatus(id, newStatus) {
+    if (!sbClient) return;
+    const { error } = await sbClient.from("saved_jobs").update({ status: newStatus }).eq("id", id);
+    if (!error) {
+      showToast("Status updated to " + newStatus);
+      fetchSavedJobs();
+    }
+  }
+
+  async function deleteSavedJob(id) {
+    if (!sbClient) return;
+    const { error } = await sbClient.from("saved_jobs").delete().eq("id", id);
+    if (!error) {
+      showToast("Deleted from tracker");
+      fetchSavedJobs();
+    }
+  }
+
+  async function fetchSavedJobs() {
+    const badgeText = document.getElementById("syncText");
+    const badgeDot = document.getElementById("syncDot");
+    const container = document.getElementById("savedListContainer");
+
+    if (!sbClient) {
+      badgeText.textContent = "Offline Mode";
+      badgeDot.classList.add("offline");
+      return;
+    }
+
+    const { data, error } = await sbClient
+      .from("saved_jobs")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      badgeText.textContent = "Table Not Found (Run SQL Setup)";
+      badgeDot.classList.add("offline");
+      container.innerHTML = `<div class="verdict-box warn"><strong>Supabase Connected, Table Missing:</strong> Run the <code>create table saved_jobs</code> SQL snippet in your Supabase SQL Editor once, then click Refresh List.<br><small>${error.message}</small></div>`;
+      return;
+    }
+
+    badgeText.textContent = "Supabase Cloud Synced";
+    badgeDot.classList.remove("offline");
+    document.getElementById("savedCount").textContent = data.length;
+
+    if (!data.length) {
+      container.innerHTML = `<p class="subtext">No saved jobs yet. Analyze a job in Tab 2, generate your proposal in Tab 3, and click <strong>Save Job &amp; Proposal to Cloud</strong>.</p>`;
+      return;
+    }
+
+    container.innerHTML = data.map(item => {
+      let bClass = "badge-green";
+      if (item.trust_score < 45) bClass = "badge-red";
+      else if (item.trust_score < 70) bClass = "badge-amber";
+
+      const safeTitle = (item.job_title || "Untitled").replace(/</g, "&lt;");
+      const safeProp = (item.proposal_text || "").replace(/</g, "&lt;");
+      const dateStr = new Date(item.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+
+      return `
+        <div class="saved-item">
+          <div class="saved-header">
+            <div>
+              <strong>${safeTitle}</strong>
+              <span style="font-size:0.78rem; color:#64748b; margin-left:6px;">(${dateStr})</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="badge ${bClass}">Trust: ${item.trust_score}/100</span>
+              <select style="width:auto; padding:4px 8px; font-size:0.78rem;" onchange="updateJobStatus('${item.id}', this.value)">
+                <option value="Ready to Apply" ${item.status === "Ready to Apply" ? "selected" : ""}>Ready to Apply</option>
+                <option value="Applied" ${item.status === "Applied" ? "selected" : ""}>Applied</option>
+                <option value="Interviewing" ${item.status === "Interviewing" ? "selected" : ""}>Interviewing</option>
+                <option value="Won" ${item.status === "Won" ? "selected" : ""}>Won</option>
+                <option value="Skipped" ${item.status === "Skipped" ? "selected" : ""}>Skipped</option>
+              </select>
+            </div>
+          </div>
+          <div class="output-box" style="margin-top:6px; font-size:0.82rem; max-height:140px; overflow-y:auto;">${safeProp}</div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" onclick="copyText(this.parentElement.previousElementSibling.textContent)">Copy Proposal</button>
+            <button class="btn btn-outline btn-sm" style="color:#dc2626;" onclick="deleteSavedJob('${item.id}')">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Initial sync check on page load
+  fetchSavedJobs();
+</script>
+</body>
+</html>
